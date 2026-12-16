@@ -16,7 +16,7 @@
  * Text that matches nothing can still be chosen, through "Add 'text' as a user/group" options, so every chip has a type.
  *
  * Properties:
- *   selectedPrincipals  the chosen principals, in order
+ *   selectedPrincipals  the chosen principals, in order; setting it does not fire events
  *   selectedPrincipal   the first chosen principal, or null
  *   selectedType        its type, or null
  *   value               the first chosen principal's sid, otherwise the typed text
@@ -205,6 +205,13 @@
 
     get selectedPrincipals() {
       return this._chosen.slice();
+    }
+
+    set selectedPrincipals(principals) {
+      this._chosen = this.multiple ? Array.from(principals) : Array.from(principals).slice(0, 1);
+      if (this._input) {
+        this._renderChips();
+      }
     }
 
     get selectedPrincipal() {

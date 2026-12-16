@@ -69,7 +69,7 @@ chosen principal has a type. Setting `type` limits both the search and those opt
 
 The element exposes:
 
-* `selectedPrincipals`, the chosen principals in order, and `selectedPrincipal` / `selectedType` for the first one
+* `selectedPrincipals`, the chosen principals in order, which can also be set, and `selectedPrincipal` / `selectedType` for the first one
 * `value`, the first chosen SID, otherwise the typed text, and `pendingText`, text typed but not chosen yet
 * `exclude`, an optional `function (principal)` returning `true` for principals not to offer, e.g. ones already added
 * `clear()`
@@ -79,6 +79,11 @@ whenever the chosen principals change.
 
 `PrincipalSearch.isAvailable()` tells you whether a provider can search the current security realm. If none can, keep your
 existing plain text input.
+
+## Pinning views for users and groups
+
+The plugin also adds _Users and groups_ to the choices of who a view is pinned to the experimental dashboard for by
+default, on the view's configuration page. People who can configure the view can search the directory there.
 
 ## LICENSE
 

@@ -1,0 +1,34 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form" xmlns:ac="/lib/auth-commons">
+  <st:documentation>
+    A form field for choosing several users, groups or roles with principalSearch. Use it inside an f:entry with a field,
+    which is bound to a string with one choice per line. Where the search does not work, it is a text area.
+
+    <st:attribute name="principals">
+      JSON array of the principals chosen to begin with, as returned by Principal.toJson().
+    </st:attribute>
+    <st:attribute name="sidsOnly">
+      If true, each line is only the SID, for a field with a single type. Otherwise it is USER:sid or GROUP:sid.
+    </st:attribute>
+    <st:attribute name="searchUrl">
+      See principalSearch. Without it, anything typed can be chosen.
+    </st:attribute>
+    <st:attribute name="type">
+      See principalSearch.
+    </st:attribute>
+    <st:attribute name="minQueryLength">
+      See principalSearch.
+    </st:attribute>
+    <st:attribute name="placeholder">
+      See principalSearch.
+    </st:attribute>
+  </st:documentation>
+  <div class="auth-commons-principals-field" data-principals="${attrs.principals ?: '[]'}"
+       data-sids-only="${attrs.sidsOnly ? 'true' : null}">
+    <!-- Holds the value for the form; hidden when the search works -->
+    <f:textarea checkMethod="post"/>
+    <ac:principalSearch multiple="true" type="${attrs.type}" minQueryLength="${attrs.minQueryLength}"
+                        placeholder="${attrs.placeholder}" searchUrl="${attrs.searchUrl}"/>
+  </div>
+  <st:adjunct includes="io.jenkins.plugins.authcommons.principals-field"/>
+</j:jelly>

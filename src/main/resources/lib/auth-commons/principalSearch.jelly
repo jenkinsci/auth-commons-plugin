@@ -10,7 +10,12 @@
       It is the caller's responsibility to check permissions in that web method.
     </st:attribute>
     <st:attribute name="type">
-      USER, GROUP, or empty to search for both.
+      USER, GROUP, or empty to search for both. ROLE is for authorization strategies that let their roles be picked,
+      with a web method of their own that returns results of that type.
+    </st:attribute>
+    <st:attribute name="minQueryLength">
+      How many characters to type before searching, 2 by default. With 0, results are offered before anything is typed,
+      which suits short lists.
     </st:attribute>
     <st:attribute name="multiple">
       If true, more than one user or group can be chosen.
@@ -35,6 +40,7 @@
   <auth-commons-principal-search search-url="${attrs.searchUrl}"
                                  type="${attrs.type}"
                                  multiple="${attrs.multiple ? 'multiple' : null}"
+                                 min-query-length="${attrs.minQueryLength}"
                                  name="${attrs.name}"
                                  value="${attrs.value}"
                                  placeholder="${attrs.placeholder}"
@@ -44,6 +50,9 @@
                                  data-message-no-results="${%No matching users or groups}"
                                  data-message-no-users="${%No matching users}"
                                  data-message-no-groups="${%No matching groups}"
+                                 data-message-no-roles="${%No matching roles}"
+                                 data-message-free-role="${%freeRole}"
+                                 data-message-role="${%Role}"
                                  data-message-free-user="${%freeUser}"
                                  data-message-free-group="${%freeGroup}"
                                  data-message-remove="${%remove}"

@@ -130,13 +130,9 @@ public class PrincipalsViewAudience extends ViewAudience {
         @POST
         public FormValidation doCheckPrincipals(@AncestorInPath View view, @QueryParameter String value) {
             checkCanConfigure(view);
-            List<String> lines =
-                    Util.fixNull(value).lines().filter(line -> !line.isBlank()).toList();
-            if (lines.isEmpty()) {
-                return FormValidation.error(Messages.PrincipalsViewAudience_NoPrincipals());
-            }
-            return lines.stream()
-                    .filter(line -> Entry.parse(line) == null)
+            return Util.fixNull(value)
+                    .lines()
+                    .filter(line -> !line.isBlank() && Entry.parse(line) == null)
                     .findFirst()
                     .map(line -> FormValidation.error(Messages.PrincipalsViewAudience_InvalidPrincipal(line.trim())))
                     .orElseGet(FormValidation::ok);

@@ -77,6 +77,10 @@ The element exposes:
 It dispatches `principal-selected` and `principal-removed` events with the principal as `detail`, and a `change` event
 whenever the chosen principals change.
 
+To let a form choose several users and groups, use `<ac:principalsField>` inside an `<f:entry field="…">`: it adds the
+element with a hidden text area that holds one `USER:sid` or `GROUP:sid` per line. Set `type="ROLE"` and `sidsOnly="true"`
+to pick roles of an authorization strategy instead, and `minQueryLength="0"` to offer them before anything is typed.
+
 `PrincipalSearch.isAvailable()` tells you whether a provider can search the current security realm. If none can, keep your
 existing plain text input.
 

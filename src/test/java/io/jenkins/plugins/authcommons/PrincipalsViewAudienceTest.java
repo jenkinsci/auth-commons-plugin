@@ -137,7 +137,7 @@ class PrincipalsViewAudienceTest {
         j.jenkins.setAuthorizationStrategy(hudson.security.AuthorizationStrategy.UNSECURED);
         PrincipalsViewAudience.DescriptorImpl descriptor =
                 j.jenkins.getDescriptorByType(PrincipalsViewAudience.DescriptorImpl.class);
-        assertThat(descriptor.doCheckPrincipals(null, "\n").kind, is(FormValidation.Kind.ERROR));
+        assertThat(descriptor.doCheckPrincipals(null, "").kind, is(FormValidation.Kind.OK));
         assertThat(descriptor.doCheckPrincipals(null, "alice").kind, is(FormValidation.Kind.ERROR));
         assertThat(descriptor.doCheckPrincipals(null, "USER:alice\nGROUP:ops").kind, is(FormValidation.Kind.OK));
     }

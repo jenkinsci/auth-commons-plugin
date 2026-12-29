@@ -196,7 +196,10 @@ class PrincipalsViewAudienceTest {
         j.jenkins.setAuthorizationStrategy(hudson.security.AuthorizationStrategy.UNSECURED);
         PrincipalsViewAudience.DescriptorImpl descriptor =
                 j.jenkins.getDescriptorByType(PrincipalsViewAudience.DescriptorImpl.class);
-        assertThat(descriptor.doCheckPrincipals(null, "").kind, is(FormValidation.Kind.OK));
+        FormValidation nobody = descriptor.doCheckPrincipals(null, " \n");
+        assertThat(nobody.kind, is(FormValidation.Kind.WARNING));
+        assertThat(nobody.getMessage(), containsString("Nobody is chosen"));
+        assertThat(descriptor.doCheckPrincipals(null, null).kind, is(FormValidation.Kind.WARNING));
         assertThat(descriptor.doCheckPrincipals(null, "alice").kind, is(FormValidation.Kind.ERROR));
         assertThat(descriptor.doCheckPrincipals(null, "USER:alice\nGROUP:ops").kind, is(FormValidation.Kind.OK));
     }

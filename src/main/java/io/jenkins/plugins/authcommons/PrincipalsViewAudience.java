@@ -48,8 +48,8 @@ public class PrincipalsViewAudience extends ViewAudience {
     private final List<Entry> entries;
 
     /**
-     * @param entries the users and groups
-     * @throws IllegalArgumentException if there are no entries, or one is neither a user nor a group
+     * @param entries the users and groups; with none, the view is not pinned for anyone
+     * @throws IllegalArgumentException if the list is {@code null}, or an entry is neither a user nor a group
      */
     @DataBoundConstructor
     public PrincipalsViewAudience(List<Entry> entries) {
@@ -275,12 +275,20 @@ public class PrincipalsViewAudience extends ViewAudience {
             return PrincipalSearch.searchResponse(q, type, limit);
         }
 
+        /**
+         * Checks that each line is a user or a group, and warns when there are none, which is allowed, as
+         * Configuration as Code can set it.
+         */
         @POST
         public FormValidation doCheckPrincipals(@AncestorInPath View view, @QueryParameter String value) {
             checkCanChoose(view);
-            return Util.fixNull(value)
-                    .lines()
-                    .filter(line -> !line.isBlank() && Entry.parse(line) == null)
+            List<String> lines =
+                    Util.fixNull(value).lines().filter(line -> !line.isBlank()).toList();
+            if (lines.isEmpty()) {
+                return FormValidation.warning(Messages.PrincipalsViewAudience_NobodyChosen());
+            }
+            return lines.stream()
+                    .filter(line -> Entry.parse(line) == null)
                     .findFirst()
                     .map(line -> FormValidation.error(Messages.PrincipalsViewAudience_InvalidPrincipal(line.trim())))
                     .orElseGet(FormValidation::ok);

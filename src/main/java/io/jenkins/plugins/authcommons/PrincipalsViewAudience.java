@@ -10,10 +10,13 @@ import hudson.security.SecurityRealm;
 import hudson.util.FormValidation;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
+import jenkins.model.IdStrategy;
 import jenkins.model.Jenkins;
 import jenkins.model.dashboard.ViewAudience;
 import jenkins.model.dashboard.ViewAudienceDescriptor;
@@ -95,14 +98,30 @@ public class PrincipalsViewAudience extends ViewAudience {
     @Override
     public boolean includes(@NonNull Authentication authentication) {
         SecurityRealm realm = Jenkins.get().getSecurityRealm();
-        return entries.stream().anyMatch(entry -> switch (entry.type) {
-            case USER -> realm.getUserIdStrategy().equals(entry.sid, authentication.getName());
-            case GROUP ->
-                authentication.getAuthorities().stream()
-                        .map(GrantedAuthority::getAuthority)
-                        .filter(Objects::nonNull)
-                        .anyMatch(group -> realm.getGroupIdStrategy().equals(entry.sid, group));
-        });
+        IdStrategy userIdStrategy = realm.getUserIdStrategy();
+        IdStrategy groupIdStrategy = realm.getGroupIdStrategy();
+        Set<String> groups = null;
+        for (Entry entry : entries) {
+            if (entry.type == PrincipalType.USER) {
+                if (userIdStrategy.equals(entry.sid, authentication.getName())) {
+                    return true;
+                }
+            } else {
+                if (groups == null) {
+                    groups = new HashSet<>();
+                    for (GrantedAuthority authority : authentication.getAuthorities()) {
+                        String group = authority.getAuthority();
+                        if (group != null) {
+                            groups.add(groupIdStrategy.keyFor(group));
+                        }
+                    }
+                }
+                if (groups.contains(groupIdStrategy.keyFor(entry.sid))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

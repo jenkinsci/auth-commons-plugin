@@ -9,6 +9,7 @@
  *   multiple     allow more than one principal to be chosen
  *   name         name of the inner text input
  *   placeholder  placeholder of the inner text input
+ *   no-results-message  shown when a search finds nothing, in place of the message for the type
  *   value        initial text
  *   data-message-searching, data-message-no-results, data-message-no-users, data-message-no-groups,
  *   data-message-no-roles, data-message-role, data-message-free-role, data-message-error, data-message-user, data-message-group, data-message-remove,
@@ -415,6 +416,10 @@
     }
 
     _noResultsMessage() {
+      const custom = this.getAttribute("no-results-message");
+      if (custom) {
+        return custom;
+      }
       const types = this._types();
       if (types.length === 2) {
         return this._message("messageNoResults", "No matching users or groups");

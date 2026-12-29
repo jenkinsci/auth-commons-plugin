@@ -29,6 +29,9 @@
     <st:attribute name="placeholder">
       Placeholder of the inner input element.
     </st:attribute>
+    <st:attribute name="noResultsMessage">
+      Shown when a search finds nothing, in place of the message for the type, e.g. to say that some results are hidden.
+    </st:attribute>
     <st:attribute name="clazz">
       Additional CSS classes.
     </st:attribute>
@@ -44,6 +47,7 @@
                                  name="${attrs.name}"
                                  value="${attrs.value}"
                                  placeholder="${attrs.placeholder}"
+                                 no-results-message="${attrs.noResultsMessage}"
                                  class="${attrs.clazz}"
                                  id="${attrs.id}"
                                  data-message-searching="${%Searching}"

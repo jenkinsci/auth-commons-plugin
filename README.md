@@ -80,7 +80,8 @@ whenever the chosen principals change.
 To let a form choose several users and groups, use `<ac:principalsField>` inside an `<f:entry field="…">`: it adds the
 element with a hidden text area that holds one `USER:sid` or `GROUP:sid` per line. Set `type="ROLE"` and `sidsOnly="true"`
 to pick roles of an authorization strategy instead, and `minQueryLength="0"` to offer them before anything is typed.
-Text typed but not chosen keeps the form from being saved or applied, and the
+`noResultsMessage`, also on `<ac:principalSearch>`, replaces the message shown when a search finds nothing, e.g. to say
+that some results are hidden from the user. Text typed but not chosen keeps the form from being saved or applied, and the
 suggestions for it are shown instead, so it is neither saved as typed nor silently dropped.
 
 `PrincipalSearch.isAvailable()` tells you whether a provider can search the current security realm. If none can, keep your

@@ -23,13 +23,17 @@
     <st:attribute name="placeholder">
       See principalSearch.
     </st:attribute>
+    <st:attribute name="noResultsMessage">
+      See principalSearch.
+    </st:attribute>
   </st:documentation>
   <div class="auth-commons-principals-field" data-principals="${attrs.principals ?: '[]'}"
        data-sids-only="${attrs.sidsOnly ? 'true' : null}">
     <!-- Holds the value for the form; hidden when the search works -->
     <f:textarea checkMethod="post"/>
     <ac:principalSearch multiple="true" type="${attrs.type}" minQueryLength="${attrs.minQueryLength}"
-                        placeholder="${attrs.placeholder}" searchUrl="${attrs.searchUrl}"/>
+                        placeholder="${attrs.placeholder}" searchUrl="${attrs.searchUrl}"
+                        noResultsMessage="${attrs.noResultsMessage}"/>
   </div>
   <st:adjunct includes="io.jenkins.plugins.authcommons.principals-field"/>
 </j:jelly>

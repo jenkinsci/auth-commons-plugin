@@ -312,7 +312,9 @@
         this._minQueryLength() === 0 &&
         this.pendingText === "" &&
         this._listbox.hidden &&
-        this.getAttribute("search-url")
+        this.getAttribute("search-url") &&
+        // a click that focuses the input fires both focus and click; one search is enough
+        !(this._abort && this._lastQuery === "")
       ) {
         this._lastQuery = null;
         this._search("");
@@ -323,6 +325,9 @@
       clearTimeout(this._debounce);
       if (this._abort) {
         this._abort.abort();
+        this._abort = null;
+        // the results of the aborted search never come
+        this._lastQuery = null;
       }
       const query = this.pendingText;
       if (query.length === 0 && this._minQueryLength() > 0) {
@@ -343,6 +348,9 @@
         return;
       }
       this._lastQuery = query;
+      if (this._abort) {
+        this._abort.abort();
+      }
       const abort = new AbortController();
       this._abort = abort;
 
@@ -374,6 +382,10 @@
         this._lastQuery = null;
         this._renderOptions([], query, false);
         this._showStatus(this._message("messageError", "Unable to search for users and groups"));
+      } finally {
+        if (this._abort === abort) {
+          this._abort = null;
+        }
       }
     }
 

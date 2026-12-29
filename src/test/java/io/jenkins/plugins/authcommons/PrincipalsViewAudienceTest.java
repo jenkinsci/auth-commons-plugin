@@ -23,7 +23,10 @@ import jenkins.model.Jenkins;
 import jenkins.model.dashboard.PinnedByDefaultViewProperty;
 import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
 import net.sf.json.JSONArray;
+import java.net.URL;
 import org.htmlunit.FailingHttpStatusCodeException;
+import org.htmlunit.HttpMethod;
+import org.htmlunit.WebRequest;
 import org.htmlunit.html.HtmlForm;
 import org.htmlunit.html.HtmlSelect;
 import org.htmlunit.html.HtmlTextArea;
@@ -39,6 +42,9 @@ class PrincipalsViewAudienceTest {
 
     private static final String SEARCH =
             "descriptorByName/io.jenkins.plugins.authcommons.PrincipalsViewAudience/searchPrincipals?q=alpha";
+
+    private static final String CHECK =
+            "descriptorByName/io.jenkins.plugins.authcommons.PrincipalsViewAudience/checkPrincipals?value=bob";
 
     private JenkinsRule j;
 
@@ -159,6 +165,30 @@ class PrincipalsViewAudienceTest {
         try (JenkinsRule.WebClient wc = j.createWebClient().login("bob")) {
             wc.assertFails("view/ops/" + SEARCH, 403);
         }
+    }
+
+    @Test
+    void configuringOwnViewsIsNotEnoughToSearch() throws Exception {
+        try (JenkinsRule.WebClient wc = j.createWebClient().login("bob")) {
+            wc.assertFails("me/my-views/view/all/" + SEARCH, 403);
+            assertThat(postStatus(wc, "me/my-views/view/all/" + CHECK), is(403));
+        }
+        try (JenkinsRule.WebClient wc = j.createWebClient().login("alice")) {
+            wc.assertFails("me/my-views/view/all/" + SEARCH, 403);
+            assertThat(
+                    wc.goTo("view/ops/" + SEARCH, "application/json")
+                            .getWebResponse()
+                            .getStatusCode(),
+                    is(200));
+            assertThat(postStatus(wc, "view/ops/" + CHECK), is(200));
+        }
+    }
+
+    private int postStatus(JenkinsRule.WebClient wc, String path) throws Exception {
+        WebRequest request = new WebRequest(new URL(j.getURL(), path), HttpMethod.POST);
+        wc.addCrumb(request);
+        wc.setThrowExceptionOnFailingStatusCode(false);
+        return wc.getPage(request).getWebResponse().getStatusCode();
     }
 
     @Test

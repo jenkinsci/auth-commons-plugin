@@ -243,7 +243,7 @@ public class PrincipalsViewAudience extends ViewAudience {
         }
 
         /**
-         * Searches for users and groups, for those who can configure the view.
+         * Searches for users and groups, for those who can choose who the view is pinned for.
          */
         @GET
         public HttpResponse doSearchPrincipals(
@@ -251,27 +251,19 @@ public class PrincipalsViewAudience extends ViewAudience {
                 @QueryParameter String q,
                 @QueryParameter String type,
                 @QueryParameter Integer limit) {
-            checkCanConfigure(view);
+            checkCanChoose(view);
             return PrincipalSearch.searchResponse(q, type, limit);
         }
 
         @POST
         public FormValidation doCheckPrincipals(@AncestorInPath View view, @QueryParameter String value) {
-            checkCanConfigure(view);
+            checkCanChoose(view);
             return Util.fixNull(value)
                     .lines()
                     .filter(line -> !line.isBlank() && Entry.parse(line) == null)
                     .findFirst()
                     .map(line -> FormValidation.error(Messages.PrincipalsViewAudience_InvalidPrincipal(line.trim())))
                     .orElseGet(FormValidation::ok);
-        }
-
-        private static void checkCanConfigure(@CheckForNull View view) {
-            if (view == null) {
-                Jenkins.get().checkPermission(Jenkins.ADMINISTER);
-            } else {
-                view.checkPermission(View.CONFIGURE);
-            }
         }
     }
 }

@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 class PrincipalsViewAudienceConfigurationAsCodeTest {
 
     @Test
-    @ConfiguredWithCode("configuration-as-code.yml")
+    @ConfiguredWithCode("casc-pinned-view.yml")
     void configuresAndExports(JenkinsConfiguredWithCodeRule j) throws Exception {
         ViewAudience audience = j.jenkins
                 .getView("mobile")
@@ -43,16 +43,18 @@ class PrincipalsViewAudienceConfigurationAsCodeTest {
         Configurator<ViewAudience> configurator = (Configurator) context.lookupOrFail(ViewAudience.class);
         assertThat(
                 toYamlString(configurator.describe(audience, context)),
-                is(toStringFromYamlFile(this, "expected-audience.yml")));
+                is(toStringFromYamlFile(this, "casc-expected-audience.yml")));
     }
 
     @Test
-    @ConfiguredWithCode("configuration-as-code.yml")
+    @ConfiguredWithCode("casc-pinned-view.yml")
     void rejectsAnEntryThatIsBothAUserAndAGroup(JenkinsConfiguredWithCodeRule j) {
         ConfiguratorException e = assertThrows(
                 ConfiguratorException.class,
                 () -> ConfigurationAsCode.get()
-                        .configure(getClass().getResource("user-and-group.yml").toExternalForm()));
+                        .configure(getClass()
+                                .getResource("casc-user-and-group.yml")
+                                .toExternalForm()));
         assertThat(Functions.printThrowable(e), containsString("either a user or a group"));
     }
 }

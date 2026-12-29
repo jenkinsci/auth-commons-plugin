@@ -1,9 +1,9 @@
 package io.jenkins.plugins.authcommons;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static io.jenkins.plugins.authcommons.PrincipalsViewAudience.Entry.group;
 import static io.jenkins.plugins.authcommons.PrincipalsViewAudience.Entry.user;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -16,6 +16,7 @@ import hudson.model.User;
 import hudson.model.View;
 import hudson.security.SecurityRealm;
 import hudson.util.FormValidation;
+import java.net.URL;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +24,6 @@ import jenkins.model.Jenkins;
 import jenkins.model.dashboard.PinnedByDefaultViewProperty;
 import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
 import net.sf.json.JSONArray;
-import java.net.URL;
 import org.htmlunit.FailingHttpStatusCodeException;
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebRequest;
@@ -78,12 +78,12 @@ class PrincipalsViewAudienceTest {
         // A user is not a group of the same name
         assertThat(includes(List.of(group("alice")), "alice"), is(false));
         assertThat(includes(List.of(), "alice"), is(false));
-        assertThat(
-                new PrincipalsViewAudience(List.of(group("authenticated"))).includes(Jenkins.ANONYMOUS2), is(false));
+        assertThat(new PrincipalsViewAudience(List.of(group("authenticated"))).includes(Jenkins.ANONYMOUS2), is(false));
     }
 
     private static boolean includes(List<PrincipalsViewAudience.Entry> entries, String user) {
-        return new PrincipalsViewAudience(entries).includes(User.getById(user, false).impersonate2());
+        return new PrincipalsViewAudience(entries)
+                .includes(User.getById(user, false).impersonate2());
     }
 
     @Test
@@ -145,8 +145,8 @@ class PrincipalsViewAudienceTest {
 
     @Test
     void chosenPrincipalsHaveTheirNames() {
-        JSONArray principals =
-                JSONArray.fromObject(new PrincipalsViewAudience(List.of(group("alpha"), user("unknown"))).getPrincipalsJson());
+        JSONArray principals = JSONArray.fromObject(
+                new PrincipalsViewAudience(List.of(group("alpha"), user("unknown"))).getPrincipalsJson());
         assertThat(principals.getJSONObject(0).getString("displayName"), is("Alpha Team"));
         assertThat(principals.getJSONObject(1).getString("displayName"), is("unknown"));
         assertThat(principals.getJSONObject(1).getString("type"), is("USER"));

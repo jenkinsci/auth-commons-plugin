@@ -199,7 +199,8 @@ public class PrincipalsViewAudience extends ViewAudience {
             String trimmed = line.trim();
             for (PrincipalType type : PrincipalType.values()) {
                 String prefix = type.name() + ':';
-                if (trimmed.startsWith(prefix) && !trimmed.substring(prefix.length()).isBlank()) {
+                if (trimmed.startsWith(prefix)
+                        && !trimmed.substring(prefix.length()).isBlank()) {
                     return new Entry(type, trimmed.substring(prefix.length()));
                 }
             }

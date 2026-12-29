@@ -2,7 +2,12 @@ package io.jenkins.plugins.authcommons;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static io.jenkins.plugins.authcommons.PrincipalsViewAudience.Entry.group;
+import static io.jenkins.plugins.authcommons.PrincipalsViewAudience.Entry.user;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.model.Item;
@@ -18,6 +23,7 @@ import jenkins.model.Jenkins;
 import jenkins.model.dashboard.PinnedByDefaultViewProperty;
 import jenkins.model.experimentalflags.UserExperimentalFlagsProperty;
 import net.sf.json.JSONArray;
+import org.htmlunit.FailingHttpStatusCodeException;
 import org.htmlunit.html.HtmlForm;
 import org.htmlunit.html.HtmlSelect;
 import org.htmlunit.html.HtmlTextArea;
@@ -57,21 +63,37 @@ class PrincipalsViewAudienceTest {
 
     @Test
     void includesUsersAndMembersOfGroups() {
-        assertThat(includes("USER:alice", "alice"), is(true));
-        assertThat(includes("USER:Alice", "alice"), is(true));
-        assertThat(includes("USER:alice", "bob"), is(false));
-        assertThat(includes("USER:bob\n GROUP:team a, leads \n", "alice"), is(true));
-        assertThat(includes("GROUP:Team A, leads", "bob"), is(false));
-        assertThat(includes("GROUP:authenticated", "bob"), is(true));
+        assertThat(includes(List.of(user("alice")), "alice"), is(true));
+        assertThat(includes(List.of(user("Alice")), "alice"), is(true));
+        assertThat(includes(List.of(user("alice")), "bob"), is(false));
+        assertThat(includes(List.of(user("bob"), group("team a, leads")), "alice"), is(true));
+        assertThat(includes(List.of(group("Team A, leads")), "bob"), is(false));
+        assertThat(includes(List.of(group("authenticated")), "bob"), is(true));
         // A user is not a group of the same name
-        assertThat(includes("GROUP:alice", "alice"), is(false));
-        assertThat(includes("alice\n\nUSER:", "alice"), is(false));
-        assertThat(new PrincipalsViewAudience("GROUP:authenticated").includes(Jenkins.ANONYMOUS2), is(false));
+        assertThat(includes(List.of(group("alice")), "alice"), is(false));
+        assertThat(includes(List.of(), "alice"), is(false));
+        assertThat(
+                new PrincipalsViewAudience(List.of(group("authenticated"))).includes(Jenkins.ANONYMOUS2), is(false));
     }
 
-    private static boolean includes(String principals, String user) {
-        return new PrincipalsViewAudience(principals)
-                .includes(User.getById(user, false).impersonate2());
+    private static boolean includes(List<PrincipalsViewAudience.Entry> entries, String user) {
+        return new PrincipalsViewAudience(entries).includes(User.getById(user, false).impersonate2());
+    }
+
+    @Test
+    void entryIsEitherAUserOrAGroup() {
+        PrincipalsViewAudience.Entry entry = new PrincipalsViewAudience.Entry();
+        entry.setUser(" alice ");
+        assertThat(entry.getUser(), is("alice"));
+        assertThat(entry.getGroup(), nullValue());
+        assertThat(entry, is(user("alice")));
+        assertThat(entry.hashCode(), is(user("alice").hashCode()));
+        assertThat(entry, not(group("alice")));
+        assertThrows(IllegalArgumentException.class, () -> entry.setGroup("devs"));
+        assertThrows(IllegalArgumentException.class, () -> new PrincipalsViewAudience.Entry().setGroup(" "));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new PrincipalsViewAudience(List.of(new PrincipalsViewAudience.Entry())));
     }
 
     @Test
@@ -88,30 +110,37 @@ class PrincipalsViewAudienceTest {
             ((HtmlTextArea) form.querySelector("textarea[name='_.principals']"))
                     .setText("USER:alice\nGROUP:Team A, leads");
             j.submit(form);
-            assertThat(principals(), is("USER:alice\nGROUP:Team A, leads"));
+            List<PrincipalsViewAudience.Entry> expected = List.of(user("alice"), group("Team A, leads"));
+            assertThat(entries(), is(expected));
 
             // Kept when saved again
             form = wc.goTo("view/ops/configure").getFormByName("viewConfig");
             wc.waitForBackgroundJavaScript(10_000);
             j.submit(form);
-            assertThat(principals(), is("USER:alice\nGROUP:Team A, leads"));
+            assertThat(entries(), is(expected));
+
+            // A line that is neither a user nor a group is not saved
+            HtmlForm invalid = wc.goTo("view/ops/configure").getFormByName("viewConfig");
+            wc.waitForBackgroundJavaScript(10_000);
+            ((HtmlTextArea) invalid.querySelector("textarea[name='_.principals']")).setText("USER:alice\nbob");
+            assertThrows(FailingHttpStatusCodeException.class, () -> j.submit(invalid));
+            assertThat(entries(), is(expected));
         }
     }
 
-    private String principals() {
+    private List<PrincipalsViewAudience.Entry> entries() {
         return ((PrincipalsViewAudience) j.jenkins
                         .getView("ops")
                         .getProperties()
                         .get(PinnedByDefaultViewProperty.class)
                         .getAudience())
-                .getPrincipals()
-                .replace("\r", "");
+                .getEntries();
     }
 
     @Test
     void chosenPrincipalsHaveTheirNames() {
         JSONArray principals =
-                JSONArray.fromObject(new PrincipalsViewAudience("GROUP:alpha\nUSER:unknown").getPrincipalsJson());
+                JSONArray.fromObject(new PrincipalsViewAudience(List.of(group("alpha"), user("unknown"))).getPrincipalsJson());
         assertThat(principals.getJSONObject(0).getString("displayName"), is("Alpha Team"));
         assertThat(principals.getJSONObject(1).getString("displayName"), is("unknown"));
         assertThat(principals.getJSONObject(1).getString("type"), is("USER"));

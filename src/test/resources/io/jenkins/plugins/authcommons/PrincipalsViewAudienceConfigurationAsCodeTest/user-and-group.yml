@@ -1,0 +1,11 @@
+jenkins:
+  views:
+    - list:
+        name: "mobile"
+        properties:
+          - pinnedByDefault:
+              audience:
+                principals:
+                  entries:
+                    - user: "erin"
+                      group: "mobile-team"

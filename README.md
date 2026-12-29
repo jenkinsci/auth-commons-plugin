@@ -89,6 +89,22 @@ existing plain text input.
 The plugin also adds _Users and groups_ to the choices of who a view is pinned to the experimental dashboard for by
 default, on the view's configuration page. People who can configure the view can search the directory there.
 
+With Configuration as Code:
+
+```yaml
+jenkins:
+  views:
+    - list:
+        name: "mobile"
+        properties:
+          - pinnedByDefault:
+              audience:
+                principals:
+                  entries:
+                    - user: "erin"
+                    - group: "mobile-team"
+```
+
 ## LICENSE
 
 Licensed under MIT, see [LICENSE](LICENSE.md)

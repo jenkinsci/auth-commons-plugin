@@ -69,16 +69,44 @@ chosen principal has a type. Setting `type` limits both the search and those opt
 
 The element exposes:
 
-* `selectedPrincipals`, the chosen principals in order, and `selectedPrincipal` / `selectedType` for the first one
+* `selectedPrincipals`, the chosen principals in order, which can also be set, and `selectedPrincipal` / `selectedType` for the first one
 * `value`, the first chosen SID, otherwise the typed text, and `pendingText`, text typed but not chosen yet
 * `exclude`, an optional `function (principal)` returning `true` for principals not to offer, e.g. ones already added
-* `clear()`
+* `clear()`, and `showSuggestions()`, which offers what matches the typed text at once, as typing it does
 
 It dispatches `principal-selected` and `principal-removed` events with the principal as `detail`, and a `change` event
 whenever the chosen principals change.
 
+To let a form choose several users and groups, use `<ac:principalsField>` inside an `<f:entry field="…">`: it adds the
+element with a hidden text area that holds one `USER:sid` or `GROUP:sid` per line. Set `type="ROLE"` and `sidsOnly="true"`
+to pick roles of an authorization strategy instead, and `minQueryLength="0"` to offer them before anything is typed.
+`noResultsMessage`, also on `<ac:principalSearch>`, replaces the message shown when a search finds nothing, e.g. to say
+that some results are hidden from the user. Text typed but not chosen keeps the form from being saved or applied, and the
+suggestions for it are shown instead, so it is neither saved as typed nor silently dropped.
+
 `PrincipalSearch.isAvailable()` tells you whether a provider can search the current security realm. If none can, keep your
 existing plain text input.
+
+## Pinning views for users and groups
+
+The plugin also adds _Users and groups_ to the choices of who a view is pinned to the experimental dashboard for by
+default, on the view's configuration page. People who can configure the view can search the directory there.
+
+With Configuration as Code:
+
+```yaml
+jenkins:
+  views:
+    - list:
+        name: "mobile"
+        properties:
+          - pinnedByDefault:
+              audience:
+                principals:
+                  entries:
+                    - user: "erin"
+                    - group: "mobile-team"
+```
 
 ## LICENSE
 

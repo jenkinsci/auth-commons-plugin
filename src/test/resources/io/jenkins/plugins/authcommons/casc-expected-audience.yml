@@ -1,0 +1,4 @@
+principals:
+  entries:
+  - user: "erin"
+  - group: "mobile-team"

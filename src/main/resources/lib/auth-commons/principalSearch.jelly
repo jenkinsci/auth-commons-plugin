@@ -10,7 +10,12 @@
       It is the caller's responsibility to check permissions in that web method.
     </st:attribute>
     <st:attribute name="type">
-      USER, GROUP, or empty to search for both.
+      USER, GROUP, or empty to search for both. ROLE is for authorization strategies that let their roles be picked,
+      with a web method of their own that returns results of that type.
+    </st:attribute>
+    <st:attribute name="minQueryLength">
+      How many characters to type before searching, 2 by default. With 0, results are offered before anything is typed,
+      which suits short lists.
     </st:attribute>
     <st:attribute name="multiple">
       If true, more than one user or group can be chosen.
@@ -24,6 +29,9 @@
     <st:attribute name="placeholder">
       Placeholder of the inner input element.
     </st:attribute>
+    <st:attribute name="noResultsMessage">
+      Shown when a search finds nothing, in place of the message for the type, e.g. to say that some results are hidden.
+    </st:attribute>
     <st:attribute name="clazz">
       Additional CSS classes.
     </st:attribute>
@@ -35,15 +43,20 @@
   <auth-commons-principal-search search-url="${attrs.searchUrl}"
                                  type="${attrs.type}"
                                  multiple="${attrs.multiple ? 'multiple' : null}"
+                                 min-query-length="${attrs.minQueryLength}"
                                  name="${attrs.name}"
                                  value="${attrs.value}"
                                  placeholder="${attrs.placeholder}"
+                                 no-results-message="${attrs.noResultsMessage}"
                                  class="${attrs.clazz}"
                                  id="${attrs.id}"
                                  data-message-searching="${%Searching}"
                                  data-message-no-results="${%No matching users or groups}"
                                  data-message-no-users="${%No matching users}"
                                  data-message-no-groups="${%No matching groups}"
+                                 data-message-no-roles="${%No matching roles}"
+                                 data-message-free-role="${%freeRole}"
+                                 data-message-role="${%Role}"
                                  data-message-free-user="${%freeUser}"
                                  data-message-free-group="${%freeGroup}"
                                  data-message-remove="${%remove}"

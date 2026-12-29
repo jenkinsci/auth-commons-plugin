@@ -1,0 +1,7 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form" xmlns:ac="/lib/auth-commons">
+  <f:entry title="${%Users and groups}" field="principals">
+    <ac:principalsField principals="${instance.principalsJson}" placeholder="${%Search for users and groups}"
+                        searchUrl="${descriptor.principalSearchAvailable ? descriptor.descriptorFullUrl + '/searchPrincipals' : null}"/>
+  </f:entry>
+</j:jelly>

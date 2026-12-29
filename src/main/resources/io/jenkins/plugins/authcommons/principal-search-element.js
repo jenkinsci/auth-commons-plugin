@@ -4,26 +4,28 @@
  *
  * Attributes:
  *   search-url   URL returning {"results": [{sid, type, displayName, description, avatarUrl}]} for ?q=&type=
- *   type         USER, GROUP, or empty for both
+ *   type         USER, GROUP, or empty for both; or ROLE, for authorization strategies to pick their roles
+ *   min-query-length  how much to type before searching, 2 by default; with 0, everything is offered on focus
  *   multiple     allow more than one principal to be chosen
  *   name         name of the inner text input
  *   placeholder  placeholder of the inner text input
+ *   no-results-message  shown when a search finds nothing, in place of the message for the type
  *   value        initial text
  *   data-message-searching, data-message-no-results, data-message-no-users, data-message-no-groups,
- *   data-message-error, data-message-user, data-message-group, data-message-remove,
+ *   data-message-no-roles, data-message-role, data-message-free-role, data-message-error, data-message-user, data-message-group, data-message-remove,
  *   data-message-free-user, data-message-free-group ("{0}" is replaced by the typed text or name)
  *
- * Text that matches nothing can still be chosen, through "Add 'text' as a user/group" options, so every chip has a type.
+ * Text that matches nothing can still be chosen, through "Add 'text' as a user/group/role" options, so every chip has a type.
  *
  * Properties:
- *   selectedPrincipals  the chosen principals, in order
+ *   selectedPrincipals  the chosen principals, in order; setting it does not fire events
  *   selectedPrincipal   the first chosen principal, or null
  *   selectedType        its type, or null
  *   value               the first chosen principal's sid, otherwise the typed text
  *   pendingText         text typed but not chosen yet
  *   input               the inner text input
  *   exclude             optional function(principal) returning true for principals not to offer, e.g. ones already added
- * Methods: clear()
+ * Methods: clear(), showSuggestions() to offer what matches the typed text, as typing it does
  * Events (bubbling): "principal-selected" and "principal-removed" (detail: the principal),
  *   "change" whenever selectedPrincipals changes; "input" bubbles from the inner input.
  */
@@ -37,7 +39,7 @@
   const DEBOUNCE_MS = 250;
   const MIN_QUERY_LENGTH = 2;
   const SVG_NS = "http://www.w3.org/2000/svg";
-  // ionicons (MIT) person-outline / people-outline / close-outline
+  // ionicons (MIT) person-outline / people-outline / shield-outline / close-outline
   const ICONS = {
     USER: [
       "M344 144c-3.92 52.87-44 96-88 96s-84.15-43.12-88-96c-4-55 35-96 88-96s92 42 88 96z",
@@ -48,6 +50,9 @@
       "M336 304c-65.17 0-127.84 32.37-143.54 95.41-2.08 8.34 3.15 16.59 11.72 16.59h263.65c8.57 0 13.77-8.25 11.72-16.59C463.85 335.36 401.18 304 336 304z",
       "M200 185.94c-2.34 32.48-26.72 58.06-53 58.06s-50.7-25.57-53-58.06C91.61 152.15 115.34 128 147 128s55.39 24.77 53 57.94z",
       "M206 306c-18.05-8.27-37.93-11.45-59-11.45-52 0-102.1 25.85-114.65 76.2-1.65 6.66 2.53 13.25 9.37 13.25H154",
+    ],
+    ROLE: [
+      "M463.1 112.37C373.68 96.33 336.71 84.45 256 48c-80.71 36.45-117.68 48.33-207.1 64.37C32.7 369.13 240.58 457.79 256 464c15.42-6.21 223.3-94.87 207.1-351.63z",
     ],
     CLOSE: ["M368 368L144 144", "M368 144L144 368"],
   };
@@ -106,6 +111,7 @@
       this._debounce = null;
       this._abort = null;
       this._lastQuery = null;
+      this._closeAfterBlur = null;
       this._id = "auth-commons-principal-search-" + ++instanceCounter;
     }
 
@@ -161,10 +167,16 @@
         }
       });
       input.addEventListener("input", () => this._onInput());
+      input.addEventListener("focus", () => {
+        // focused again before the suggestions closed, e.g. by showSuggestions()
+        clearTimeout(this._closeAfterBlur);
+        this._offerAll();
+      });
+      input.addEventListener("click", () => this._offerAll());
       input.addEventListener("keydown", (e) => this._onKeyDown(e));
       input.addEventListener("blur", () => {
         // allow clicks on options to register first
-        setTimeout(() => this._close(), 150);
+        this._closeAfterBlur = setTimeout(() => this._close(), 150);
       });
       listbox.addEventListener("mousedown", (e) => e.preventDefault());
       listbox.addEventListener("click", (e) => {
@@ -177,6 +189,7 @@
 
     disconnectedCallback() {
       clearTimeout(this._debounce);
+      clearTimeout(this._closeAfterBlur);
       if (this._abort) {
         this._abort.abort();
       }
@@ -205,6 +218,13 @@
 
     get selectedPrincipals() {
       return this._chosen.slice();
+    }
+
+    set selectedPrincipals(principals) {
+      this._chosen = this.multiple ? Array.from(principals) : Array.from(principals).slice(0, 1);
+      if (this._input) {
+        this._renderChips();
+      }
     }
 
     get selectedPrincipal() {
@@ -248,6 +268,25 @@
       }
     }
 
+    /** Offers what matches the typed text, at once, or everything if nothing is typed and it is set up to. */
+    showSuggestions() {
+      if (!this._input) {
+        return;
+      }
+      clearTimeout(this._debounce);
+      const query = this.pendingText;
+      if (query === "") {
+        this._offerAll();
+        return;
+      }
+      this._lastQuery = null;
+      if (query.length < this._minQueryLength() || !this.getAttribute("search-url")) {
+        this._renderOptions([], query, false);
+        return;
+      }
+      this._search(query);
+    }
+
     focus(options) {
       if (!this._input) {
         return;
@@ -285,21 +324,44 @@
 
     _types() {
       const type = this.getAttribute("type");
-      return type === "USER" || type === "GROUP" ? [type] : ["USER", "GROUP"];
+      return type === "USER" || type === "GROUP" || type === "ROLE" ? [type] : ["USER", "GROUP"];
+    }
+
+    _minQueryLength() {
+      const length = parseInt(this.getAttribute("min-query-length"), 10);
+      return Number.isNaN(length) ? MIN_QUERY_LENGTH : length;
+    }
+
+    /** Offers everything before anything is typed, if it is set up to. */
+    _offerAll() {
+      if (
+        this._minQueryLength() === 0 &&
+        this.pendingText === "" &&
+        this._listbox.hidden &&
+        this.getAttribute("search-url") &&
+        // a click that focuses the input fires both focus and click; one search is enough
+        !(this._abort && this._lastQuery === "")
+      ) {
+        this._lastQuery = null;
+        this._search("");
+      }
     }
 
     _onInput() {
       clearTimeout(this._debounce);
       if (this._abort) {
         this._abort.abort();
+        this._abort = null;
+        // the results of the aborted search never come
+        this._lastQuery = null;
       }
       const query = this.pendingText;
-      if (query.length === 0) {
+      if (query.length === 0 && this._minQueryLength() > 0) {
         this._lastQuery = null;
         this._close();
         return;
       }
-      if (query.length < MIN_QUERY_LENGTH || !this.getAttribute("search-url")) {
+      if (query.length < this._minQueryLength() || !this.getAttribute("search-url")) {
         this._lastQuery = null;
         this._renderOptions([], query, false);
         return;
@@ -312,6 +374,9 @@
         return;
       }
       this._lastQuery = query;
+      if (this._abort) {
+        this._abort.abort();
+      }
       const abort = new AbortController();
       this._abort = abort;
 
@@ -343,13 +408,24 @@
         this._lastQuery = null;
         this._renderOptions([], query, false);
         this._showStatus(this._message("messageError", "Unable to search for users and groups"));
+      } finally {
+        if (this._abort === abort) {
+          this._abort = null;
+        }
       }
     }
 
     _noResultsMessage() {
+      const custom = this.getAttribute("no-results-message");
+      if (custom) {
+        return custom;
+      }
       const types = this._types();
       if (types.length === 2) {
         return this._message("messageNoResults", "No matching users or groups");
+      }
+      if (types[0] === "ROLE") {
+        return this._message("messageNoRoles", "No matching roles");
       }
       return types[0] === "GROUP"
         ? this._message("messageNoGroups", "No matching groups")
@@ -362,7 +438,7 @@
       const options = results.filter((r) => !isChosen(r)).map((principal) => ({ principal }));
       for (const type of this._types()) {
         const candidate = { sid: query, type: type, displayName: query, description: null, avatarUrl: null };
-        if (!results.some((r) => sameKey(r, candidate)) && !isChosen(candidate)) {
+        if (query !== "" && !results.some((r) => sameKey(r, candidate)) && !isChosen(candidate)) {
           options.push({ principal: candidate, freeText: true });
         }
       }
@@ -381,7 +457,8 @@
       this._listbox.hidden = !open;
       this._input.setAttribute("aria-expanded", String(open));
       if (open) {
-        this._setActive(0);
+        // Enter chooses the first match, but nothing when nothing was typed
+        this._setActive(query === "" ? -1 : 0);
       }
     }
 
@@ -401,10 +478,7 @@
 
       if (entry.freeText) {
         option.classList.add("auth-commons-principal-search__option--free-text");
-        name.textContent =
-          principal.type === "GROUP"
-            ? this._message("messageFreeGroup", "Add “{0}” as a group", principal.sid)
-            : this._message("messageFreeUser", "Add “{0}” as a user", principal.sid);
+        name.textContent = this._freeTextMessage(principal);
         text.append(name);
         option.append(createIcon(principal.type), text);
         return option;
@@ -413,14 +487,37 @@
       name.textContent = principal.displayName || principal.sid;
       const description = document.createElement("span");
       description.className = "auth-commons-principal-search__description";
-      const typeLabel = this._typeLabel(principal.type);
-      description.textContent = principal.description ? typeLabel + " · " + principal.description : typeLabel;
+      description.textContent = this._details(principal).join(" · ");
       text.append(name, description);
       option.append(createAvatar(principal, 28), text);
       return option;
     }
 
+    _freeTextMessage(principal) {
+      switch (principal.type) {
+        case "ROLE":
+          return this._message("messageFreeRole", "Add “{0}” as a role", principal.sid);
+        case "GROUP":
+          return this._message("messageFreeGroup", "Add “{0}” as a group", principal.sid);
+        default:
+          return this._message("messageFreeUser", "Add “{0}” as a user", principal.sid);
+      }
+    }
+
+    /** The type and description; only the description of a role, as it says what kind of role it is. */
+    _details(principal) {
+      if (!principal.description) {
+        return [this._typeLabel(principal.type)];
+      }
+      return principal.type === "ROLE"
+        ? [principal.description]
+        : [this._typeLabel(principal.type), principal.description];
+    }
+
     _typeLabel(type) {
+      if (type === "ROLE") {
+        return this._message("messageRole", "Role");
+      }
       return type === "GROUP" ? this._message("messageGroup", "Group") : this._message("messageUser", "User");
     }
 
@@ -518,10 +615,7 @@
       this._chips.replaceChildren();
       this._chosen.forEach((principal, index) => {
         const label = principal.displayName || principal.sid;
-        const details = [this._typeLabel(principal.type)];
-        if (principal.description) {
-          details.push(principal.description);
-        }
+        const details = this._details(principal);
         if (principal.sid !== label) {
           details.push(principal.sid);
         }

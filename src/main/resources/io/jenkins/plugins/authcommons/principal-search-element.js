@@ -24,7 +24,7 @@
  *   pendingText         text typed but not chosen yet
  *   input               the inner text input
  *   exclude             optional function(principal) returning true for principals not to offer, e.g. ones already added
- * Methods: clear()
+ * Methods: clear(), showSuggestions() to offer what matches the typed text, as typing it does
  * Events (bubbling): "principal-selected" and "principal-removed" (detail: the principal),
  *   "change" whenever selectedPrincipals changes; "input" bubbles from the inner input.
  */
@@ -110,6 +110,7 @@
       this._debounce = null;
       this._abort = null;
       this._lastQuery = null;
+      this._closeAfterBlur = null;
       this._id = "auth-commons-principal-search-" + ++instanceCounter;
     }
 
@@ -165,12 +166,16 @@
         }
       });
       input.addEventListener("input", () => this._onInput());
-      input.addEventListener("focus", () => this._offerAll());
+      input.addEventListener("focus", () => {
+        // focused again before the suggestions closed, e.g. by showSuggestions()
+        clearTimeout(this._closeAfterBlur);
+        this._offerAll();
+      });
       input.addEventListener("click", () => this._offerAll());
       input.addEventListener("keydown", (e) => this._onKeyDown(e));
       input.addEventListener("blur", () => {
         // allow clicks on options to register first
-        setTimeout(() => this._close(), 150);
+        this._closeAfterBlur = setTimeout(() => this._close(), 150);
       });
       listbox.addEventListener("mousedown", (e) => e.preventDefault());
       listbox.addEventListener("click", (e) => {
@@ -183,6 +188,7 @@
 
     disconnectedCallback() {
       clearTimeout(this._debounce);
+      clearTimeout(this._closeAfterBlur);
       if (this._abort) {
         this._abort.abort();
       }
@@ -259,6 +265,25 @@
       if (hadChips) {
         this._fireChange();
       }
+    }
+
+    /** Offers what matches the typed text, at once, or everything if nothing is typed and it is set up to. */
+    showSuggestions() {
+      if (!this._input) {
+        return;
+      }
+      clearTimeout(this._debounce);
+      const query = this.pendingText;
+      if (query === "") {
+        this._offerAll();
+        return;
+      }
+      this._lastQuery = null;
+      if (query.length < this._minQueryLength() || !this.getAttribute("search-url")) {
+        this._renderOptions([], query, false);
+        return;
+      }
+      this._search(query);
     }
 
     focus(options) {

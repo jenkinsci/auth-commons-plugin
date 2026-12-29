@@ -18,10 +18,6 @@ Behaviour.specify(".auth-commons-principals-field", "auth-commons-principals-fie
     var lines = search.selectedPrincipals.map(function (principal) {
       return sidsOnly ? principal.sid : principal.type + ":" + principal.sid;
     });
-    // Text that was not chosen from the list is kept, so that it is validated rather than lost
-    if (search.pendingText) {
-      lines.push(search.pendingText);
-    }
     var value = lines.join("\n");
     if (value !== textarea.value) {
       textarea.value = value;
@@ -40,6 +36,36 @@ Behaviour.specify(".auth-commons-principals-field", "auth-commons-principals-fie
         update();
       }
     });
-    search.addEventListener("focusout", update);
+
+    var form = field.closest("form");
+    if (form) {
+      // Capturing, so it runs before the form's own submit handler, and before the click handler of Apply, which
+      // sends the form without a submit event
+      form.addEventListener("submit", holdUnchosenText, true);
+      form.addEventListener(
+        "click",
+        function (event) {
+          if (event.target.closest && event.target.closest(".apply-button")) {
+            holdUnchosenText(event);
+          }
+        },
+        true,
+      );
+    }
   });
+
+  /*
+   * Text typed but not chosen is not in the textarea, so saving would silently drop it. Instead, the form is not sent
+   * and the suggestions for the text are shown, which say what it can be added as. A field that is hidden, such as one
+   * of an audience type not chosen, is not sent and does not hold the form.
+   */
+  function holdUnchosenText(event) {
+    if (search.pendingText === "" || field.getClientRects().length === 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    search.focus();
+    search.showSuggestions();
+  }
 });

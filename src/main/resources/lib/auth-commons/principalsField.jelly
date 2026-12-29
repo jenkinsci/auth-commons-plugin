@@ -3,6 +3,7 @@
   <st:documentation>
     A form field for choosing several users, groups or roles with principalSearch. Use it inside an f:entry with a field,
     which is bound to a string with one choice per line. Where the search does not work, it is a text area.
+    Text typed but not chosen holds back the form when it is saved or applied, and the suggestions for it are shown.
 
     <st:attribute name="principals">
       JSON array of the principals chosen to begin with, as returned by Principal.toJson().
